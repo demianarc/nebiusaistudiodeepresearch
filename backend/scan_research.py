@@ -61,7 +61,7 @@ def make_event(
     hidden: bool = False,
     deltaSearchCount: int = 0,
     deltaQueryCount: int = 0,
-    report: str | None = None,
+    report: str = None,
 ) -> Dict[str, Any]:
     return {
         "type": type,
@@ -501,12 +501,11 @@ def produce_report(
     format_prompt: str,
     topic_relevant_segments: dict[str, List[str]],
 ) -> str:
-    topic_relevant_segments_str: str = "\n".join(
-        [
-            f"Topic: {topic}\n{'\n'.join(segments)}"
-            for topic, segments in topic_relevant_segments.items()
-        ]
-    )
+    topic_strings = []
+    for topic, segments in topic_relevant_segments.items():
+        joined_segments = "\n".join(segments)
+        topic_strings.append(f"Topic: {topic}\n{joined_segments}")
+    topic_relevant_segments_str: str = "\n".join(topic_strings)
     messages = [
         {
             "role": "system",

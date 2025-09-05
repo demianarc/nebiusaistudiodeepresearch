@@ -68,11 +68,13 @@ The easiest way to set up the backend is using the provided `setup.py` script:
    - Validate the setup
 
 3. **Configure API keys**:
-   Create the following files with your API keys:
+   Create the following files with your API keys (or use env vars for providers like Nebius):
 
    ```bash
    echo "your-tavily-api-key" > tavily_api.txt
    echo "your-llm-api-key" > nvdev_api.txt  # or openai_api.txt
+   # For Nebius AI Studio you can set an environment variable instead of a file:
+   # export NEBIUS_API_KEY=your-nebius-api-key
    ```
 
 4. **Start the server**:
@@ -127,11 +129,13 @@ If you prefer to set up the backend manually, follow these steps:
    ```
 
 6. **Configure API keys**:
-   Create the following files with your API keys:
+   Create the following files with your API keys (or use env vars for Nebius):
 
    ```bash
    echo "your-tavily-api-key" > tavily_api.txt
    echo "your-llm-api-key" > nvdev_api.txt  # or e.g., openai_api.txt
+   # For Nebius AI Studio you can set an environment variable instead of a file:
+   # export NEBIUS_API_KEY=your-nebius-api-key
    ```
 
 7. **Start the server**:
@@ -212,7 +216,43 @@ MODEL_CONFIGS = {
     },
     # Add more models as needed
 }
+### Using Nebius AI Studio
+
+Nebius provides an OpenAI-compatible API. To run the FrameV4 flow with Nebius models (e.g., `moonshotai/Kimi-K2-Instruct`), set the following in your `.env`:
+
+```env
+# Frame client overrides
+FRAME_BASE_URL=https://api.studio.nebius.com/v1/
+FRAME_MODEL=moonshotai/Kimi-K2-Instruct
+NEBIUS_API_KEY=your-nebius-api-key
 ```
+
+Then start the backend as usual. The Frame client in `main.py` will use these values.
+
+### Using Nebius AI Studio (OpenAI-compatible)
+
+To run with Nebius as the default LLM (v1 API):
+
+1. Copy env and set CORS for your frontend port (e.g. 3004):
+```bash
+cp env.example .env
+sed -i '' 's#^FRONTEND_URL=.*#FRONTEND_URL=http://localhost:3004#' .env
+```
+2. Set the default model to Nebius and provide your key:
+```bash
+sed -i '' 's#^DEFAULT_MODEL=.*#DEFAULT_MODEL=nebius-kimi-k2#' .env
+# Add to .env (no quotes):
+# NEBIUS_API_KEY=your-nebius-api-key
+```
+3. Start the server:
+```bash
+./launch_server.sh
+```
+
+Notes:
+- Nebius API is OpenAI-compatible; the model id `moonshotai/Kimi-K2-Instruct` is used.
+- Search uses Tavily; put your key in `tavily_api.txt` for non-dry runs.
+- This repository is a research prototype originally by NVIDIA Research; credits retained.
 
 ### API Key Files
 

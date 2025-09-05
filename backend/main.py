@@ -97,7 +97,7 @@ def build_events_path(session_key: str) -> str:
 
 def make_message(
     event: Dict[str, Any],
-    session_key: str | None = None,
+    session_key: Optional[str] = None,
     timestamp_the_event: bool = True,
 ) -> str:
     if timestamp_the_event:
@@ -380,9 +380,17 @@ async def stream_research2_events(
             comm_trace_filename, copy_into_stdout=config.logging.copy_into_stdout
         )
 
+        # Build OpenAI-compatible client from environment
+        # Allows switching among providers (NVIDIA, OpenAI, Nebius, local vLLM)
+        base_url = os.getenv("FRAME_BASE_URL") or os.getenv("LLM_BASE_URL", "https://integrate.api.nvidia.com/v1")
+        model_id = os.getenv("FRAME_MODEL") or os.getenv("LLM_MODEL") or "nvdev/meta/llama-3.1-70b-instruct"
+        # Prefer provider-specific keys if defined
+        api_key = os.getenv("NEBIUS_API_KEY") or os.getenv("NGC_API_KEY") or os.getenv("OPENAI_API_KEY")
+
         client: Client = OpenAIClient(
-            base_url="https://integrate.api.nvidia.com/v1",
-            model="nvdev/meta/llama-3.1-70b-instruct",
+            base_url=base_url,
+            model=model_id,
+            api_key=api_key,
             trace=comm_trace,
         )
 

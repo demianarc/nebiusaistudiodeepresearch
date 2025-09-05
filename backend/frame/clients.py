@@ -60,7 +60,7 @@ class HuggingFaceClient(Client):
         model: str = None,
         pipeline_configuration: dict = {},
         seed: int = 42,
-        api_key: str | None = None,
+        api_key: str = None,
         trace: Trace = None,
     ) -> None:
         super().__init__(trace=trace)
@@ -145,7 +145,7 @@ class OpenAIClient(Client):
         base_url: str,
         model: str = None,
         seed: int = 42,
-        api_key: str | None = None,
+        api_key: str = None,
         trace: Trace = None,
     ) -> None:
         super().__init__(trace=trace)

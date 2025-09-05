@@ -47,6 +47,7 @@ Thumbs.db
 instances/
 tavily_api.txt
 nvdev_api.txt
+nebius_api.txt
 mock_instances/
 logs/
 uvicorn_main.txt

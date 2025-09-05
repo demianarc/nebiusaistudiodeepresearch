@@ -1,0 +1,17 @@
+# Global ignores for environment and API key files
+
+# Env files (backend, frontend, root)
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Example envs (do not publish)
+**/env.example
+
+# API key files
+**/tavily_api.txt
+**/nvdev_api.txt
+**/nebius_api.txt
+
+

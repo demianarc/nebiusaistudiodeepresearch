@@ -47,11 +47,18 @@ In a new terminal, navigate to the frontend directory:
 cd frontend
 ```
 
-See [frontend/README.md](frontend/README.md) for detailed setup instructions, including:
+Nebius quickstart (OpenAI-compatible):
+- Backend: set `DEFAULT_MODEL=nebius-kimi-k2` and `NEBIUS_API_KEY` in `backend/.env`.
+- Frontend: in `frontend/.env.local` use v1 and disable v2:
+  - `NEXT_PUBLIC_API_VERSION=v1`
+  - `NEXT_PUBLIC_ENABLE_V2_API=false`
+  - set `NEXT_PUBLIC_DRY_RUN=true` for no-search testing or `false` with `tavily_api.txt`.
 
-- Node.js dependencies installation
-- Environment configuration
-- Development server startup
+Then:
+```bash
+cd backend && ./launch_server.sh
+cd ../frontend && npm run dev -- -p 3004
+```
 
 ### 3. Running the Prototype
 

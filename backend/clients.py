@@ -21,7 +21,7 @@ This module provides client creation and management for:
 - Configuration-based client setup
 """
 
-from typing import Any, Dict, List, Literal, TypedDict
+from typing import Any, Dict, List, Literal, TypedDict, Optional
 
 from openai import OpenAI
 from tavily import TavilyClient
@@ -32,7 +32,7 @@ from config import get_config
 config = get_config()
 
 # Configuration system
-ApiType = Literal["nvdev", "openai", "tavily"]
+ApiType = Literal["nvdev", "openai", "tavily", "nebius"]
 
 
 class ModelConfig(TypedDict):
@@ -76,6 +76,19 @@ MODEL_CONFIGS: Dict[str, ModelConfig] = {
             "stream": True,
         },
     },
+    # Nebius AI Studio (OpenAI-compatible) configuration
+    # Model list: use the OpenAI-compatible model identifier as provided by Nebius
+    "nebius-kimi-k2": {
+        "base_url": "https://api.studio.nebius.com/v1/",
+        "api_type": "nebius",
+        "completion_config": {
+            "model": "moonshotai/Kimi-K2-Instruct",
+            "temperature": 0.2,
+            "top_p": 0.7,
+            "max_tokens": 2048,
+            "stream": True,
+        },
+    },
 }
 
 # Default model to use (from configuration)
@@ -107,7 +120,17 @@ def get_api_key(api_type: ApiType) -> str:
         "nvdev": config.model.api_key_file,
         "openai": "openai_api.txt",
         "tavily": config.search.tavily_api_key_file,
+        # Optional file fallback for Nebius; env var is preferred
+        "nebius": "nebius_api.txt",
     }
+
+    # Prefer environment variables when available
+    if api_type == "nebius":
+        import os
+
+        env_key = os.getenv("NEBIUS_API_KEY") or os.getenv("OPENAI_API_KEY")
+        if env_key:
+            return env_key.strip()
 
     key_file = api_key_files.get(api_type)
     if not key_file:
@@ -124,7 +147,7 @@ def get_api_key(api_type: ApiType) -> str:
         )
 
 
-def create_lm_client(model_config: ModelConfig | None = None) -> OpenAI:
+def create_lm_client(model_config: Optional[ModelConfig] = None) -> OpenAI:
     """
     Create an OpenAI client instance with the specified configuration.
 
@@ -173,7 +196,7 @@ def create_tavily_client() -> TavilyClient:
 def get_completion(
     client: OpenAI,
     messages: List[Dict[str, Any]],
-    model_config: ModelConfig | None = None,
+    model_config: Optional[ModelConfig] = None,
 ) -> str:
     """
     Get completion from the OpenAI client using the specified model configuration.

@@ -14,13 +14,13 @@
 # limitations under the License.
 import os
 import sys
-from typing import Callable
+from typing import Callable, Optional
 
 
 class Trace:
     def __init__(
         self,
-        path: str | None = None,
+        path: Optional[str] = None,
         copy_into_stdout: bool = False,
         hook: Callable = None,
     ) -> None:

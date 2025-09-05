@@ -19,8 +19,14 @@ echo "Host: $HOST"
 echo "Port: $PORT"
 echo "Log Level: $LOG_LEVEL"
 
+# Determine uvicorn path (prefer venv)
+UVICORN_BIN="./venv/bin/uvicorn"
+if [ ! -x "$UVICORN_BIN" ]; then
+    UVICORN_BIN="uvicorn"
+fi
+
 # Launch the server
-uvicorn main:app \
+$UVICORN_BIN main:app \
     --reload \
     --env-file .env \
     --access-log \

@@ -29,25 +29,28 @@ def import_from_path(module_name, file_path):
     return module
 
 
+from typing import Optional, Dict, List, Callable
+
+
 class Routine:
     def __init__(
         self,
         name: str,
         description: str,
-        parameters: dict[str, str],
-        fn: callable,
-        returns: dict[str, str] | None = None,
-        module: str | None = None,
-        source_file: str | None = None,
+        parameters: Dict[str, str],
+        fn: Callable,
+        returns: Optional[Dict[str, str]] = None,
+        module: Optional[str] = None,
+        source_file: Optional[str] = None,
     ) -> None:
         self.name: str = name
         self.description: str = description
-        self.parameters: dict[str, dict[str, str]] = parameters
-        self.returns: dict[str, str] | None = returns
+        self.parameters: Dict[str, Dict[str, str]] = parameters
+        self.returns: Optional[Dict[str, str]] = returns
         self.fn = fn
 
-        self.module: str | None = module
-        self.source_file: str | None = source_file
+        self.module: Optional[str] = module
+        self.source_file: Optional[str] = source_file
 
     def __str__(self) -> str:
         ret = "Name: " + self.name + "\n"
@@ -71,8 +74,8 @@ class Routine:
 
 
 class RoutineRegistry:
-    def __init__(self, routines: list[Routine] | None = None) -> None:
-        self.routines: list[Routine] = routines if routines is not None else []
+    def __init__(self, routines: Optional[List[Routine]] = None) -> None:
+        self.routines: List[Routine] = routines if routines is not None else []
 
     def add_routine(self, routine: Routine) -> None:
         self.routines.append(routine)
@@ -90,7 +93,7 @@ class RoutineRegistry:
             None,
         )
 
-    def to_list(self) -> list[dict]:
+    def to_list(self) -> List[dict]:
         return [routine.to_dict() for routine in self.routines]
 
     def to_json(self) -> str:

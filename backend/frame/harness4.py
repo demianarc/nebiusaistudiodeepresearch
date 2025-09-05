@@ -15,7 +15,7 @@
 import ast
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Generator
+from typing import Any, Generator, Optional, Dict, List, Tuple, Union
 
 from frame.clients import *
 from frame.errands4 import Errand, default_errand_profile
@@ -92,28 +92,28 @@ class FrameV4:
     # general
     instance_id: str
     config: FrameConfigV4
-    client_profile: dict[str, Client]
-    errand_profile: dict[str, type[Errand]]
+    client_profile: Dict[str, Client]
+    errand_profile: Dict[str, type[Errand]]
     compilation_trace: Trace
     execution_trace: Trace
     max_iterations: int = 1024
 
     # skills
-    skills: dict[str, SkillV4]
+    skills: Dict[str, SkillV4]
 
     # context
-    tidings: dict[str, Tiding]
-    globals: dict[str, Any]
+    tidings: Dict[str, Tiding]
+    globals: Dict[str, Any]
     last_mid: int
 
     def __init__(
         self,
-        client_profile: dict[str, Client] | Client,
-        instance_id: str | None = None,
-        config: FrameConfigV4 | None = None,
-        errand_profile: dict[str, type[Errand]] | None = None,
-        compilation_trace: bool | str | Trace | None = None,
-        execution_trace: bool | str | Trace | None = None,
+        client_profile: Union[Dict[str, Client], Client],
+        instance_id: Optional[str] = None,
+        config: Optional[FrameConfigV4] = None,
+        errand_profile: Optional[Dict[str, type[Errand]]] = None,
+        compilation_trace: Union[bool, str, Trace, None] = None,
+        execution_trace: Union[bool, str, Trace, None] = None,
     ) -> None:
         self.instance_id = (
             datetime.now().strftime("%Y%m%d_%H-%M-%S")
@@ -217,7 +217,7 @@ class FrameV4:
 
     # HIGH-LEVEL OUTPUT GENERATION CODE
     def generate(
-        self, messages: list[dict], frame_config: FrameConfigV4 | None = None
+        self, messages: List[dict], frame_config: Optional[FrameConfigV4] = None
     ) -> str:
         """
         Generates a response to the given messages.
@@ -236,7 +236,7 @@ class FrameV4:
         # HIGH-LEVEL OUTPUT GENERATION CODE
 
     def generate_with_notifications(
-        self, messages: list[dict], frame_config: FrameConfigV4 | None = None
+        self, messages: List[dict], frame_config: Optional[FrameConfigV4] = None
     ) -> Generator[dict, None, None]:
         """
         Generates a response to the given messages.
@@ -258,9 +258,9 @@ class FrameV4:
         self,
         mid: int,
         message: str,
-        message_type: str | None,
+        message_type: Optional[str],
         generate_not_return: bool = False,
-    ) -> Any | Generator[dict, None, None]:
+    ) -> Any:
         """
         message_type is one of "routine", "routine_skill", "query", "query_skill", "code", "code_skill", "data", "auto" (also representable as None)
         """
@@ -288,9 +288,9 @@ class FrameV4:
         if message_type == "auto":
             message_type = self.decide_message_type(message)
 
-        skills: list[SkillV4] | None = None
-        invocation_code: str | None = None
-        variable_descriptions: dict[str, str] | None = None
+        skills: Optional[List[SkillV4]] = None
+        invocation_code: Optional[str] = None
+        variable_descriptions: Optional[Dict[str, str]] = None
 
         if message_type == "code":
             skills, invocation_code, variable_descriptions = self.process_message_code(
@@ -406,8 +406,8 @@ class FrameV4:
 
     # MESSAGE PROCESSING
     def process_message_code(
-        self, mid: int, message: str, tidings: dict[str, Tiding]
-    ) -> tuple[list[SkillV4], str | None, dict[str, str] | None]:
+        self, mid: int, message: str, tidings: Dict[str, Tiding]
+    ) -> Tuple[List[SkillV4], Optional[str], Optional[Dict[str, str]]]:
         """
         Processes a code message and returns the corresponding skill(s), invocation code, and variable descriptions.
         """
@@ -432,7 +432,7 @@ class FrameV4:
 
         func_defs = self.extract_function_definitions(code)
         skills = []
-        variable_descriptions: dict[str, str] | None = None
+        variable_descriptions: Optional[Dict[str, str]] = None
         if func_defs:
             func = func_defs[0]
             func_code = func["code"].replace(
@@ -489,7 +489,7 @@ class FrameV4:
         else:
             return [], None, None
 
-    def process_message_code_skill(self, mid: int, message: str) -> list[SkillV4]:
+    def process_message_code_skill(self, mid: int, message: str) -> List[SkillV4]:
         """
         Processes a code_skill message and returns the corresponding skill(s).
         """
@@ -529,9 +529,9 @@ class FrameV4:
         self,
         mid: int,
         message: str,
-        tidings: dict[str, Tiding],
+        tidings: Dict[str, Tiding],
         is_generating_routine: bool = False,
-    ) -> tuple[list[SkillV4], str | None, dict[str, str] | None]:
+    ) -> Tuple[List[SkillV4], Optional[str], Optional[Dict[str, str]]]:
         """
         Processes a routine message and returns the corresponding skill(s), invocation code, and variable descriptions.
         """
@@ -649,7 +649,7 @@ class FrameV4:
 
     # MISC
     def make_trace_from_arg(
-        self, path: str, trace_arg: bool | str | Trace | None = None
+        self, path: str, trace_arg: Union[bool, str, Trace, None] = None
     ) -> Trace:
         if trace_arg is None:
             return Trace(None)
@@ -671,9 +671,9 @@ class FrameV4:
     def log_compilation_result(
         self,
         mid: int,
-        skills: list[SkillV4] | None,
-        invocation_code: str | None,
-        variable_descriptions: dict[str, str] | None,
+        skills: Optional[List[SkillV4]],
+        invocation_code: Optional[str],
+        variable_descriptions: Optional[Dict[str, str]],
     ) -> None:
         self.compilation_trace.write_separator()
         self.compilation_trace(f"Compiled message {mid} at {datetime.now()}")
@@ -709,7 +709,7 @@ class FrameV4:
             f"Client choice with designation '{designation}' not found in the client profile"
         )
 
-    def extract_function_definitions(self, code: str) -> list[dict[str, Any]]:
+    def extract_function_definitions(self, code: str) -> List[Dict[str, Any]]:
         """
         Parses the given Python code and returns a list of dictionaries, each containing:
         - python_name: the function name

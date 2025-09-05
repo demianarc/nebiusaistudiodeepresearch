@@ -59,7 +59,7 @@ class MultipleChoiceErrand(FileErrand):
 
     def run(
         self, runner: Client, args: dict, completion_config: dict = {}
-    ) -> str | None:
+    ) -> str:
         raw_completion = super().run(runner, args, completion_config)
 
         for choice in self.choices:
@@ -172,7 +172,9 @@ class MessageDataProcessingErrand(FileErrand):
         super().__init__(errand_path)
 
 
-default_errand_profile: dict[str, type[Errand] | None] = {
+from typing import Dict, Optional, Type
+
+default_errand_profile: Dict[str, Optional[Type[Errand]]] = {
     "message_type": MessageTypeErrand,
     "message_code_processing": MessageCodeProcessingErrand,
     "message_code_skill_processing": MessageCodeSkillProcessingErrand,
