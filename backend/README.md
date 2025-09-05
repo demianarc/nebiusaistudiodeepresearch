@@ -31,7 +31,7 @@ The backend consists of several key components:
 - **`items.py`**: Data persistence utilities
 - **`sessions.py`**: Session key generation and management
 
-## Quick Start
+## Quick Start (Nebius AI Studio)
 
 ### Prerequisites
 
@@ -68,13 +68,13 @@ The easiest way to set up the backend is using the provided `setup.py` script:
    - Validate the setup
 
 3. **Configure API keys**:
-   Create the following files with your API keys (or use env vars for providers like Nebius):
+   For Nebius AI Studio, set an environment variable in `.env`:
 
    ```bash
    echo "your-tavily-api-key" > tavily_api.txt
-   echo "your-llm-api-key" > nvdev_api.txt  # or openai_api.txt
-   # For Nebius AI Studio you can set an environment variable instead of a file:
-   # export NEBIUS_API_KEY=your-nebius-api-key
+   # .env should include (no quotes):
+   # NEBIUS_API_KEY=your-nebius-api-key
+   # DEFAULT_MODEL=nebius-kimi-k2
    ```
 
 4. **Start the server**:
@@ -216,7 +216,7 @@ MODEL_CONFIGS = {
     },
     # Add more models as needed
 }
-### Using Nebius AI Studio
+### Using Nebius AI Studio (details)
 
 Nebius provides an OpenAI-compatible API. To run the FrameV4 flow with Nebius models (e.g., `moonshotai/Kimi-K2-Instruct`), set the following in your `.env`:
 
@@ -227,7 +227,7 @@ FRAME_MODEL=moonshotai/Kimi-K2-Instruct
 NEBIUS_API_KEY=your-nebius-api-key
 ```
 
-Then start the backend as usual. The Frame client in `main.py` will use these values.
+Then start the backend as usual. The Frame client in `main.py` will use these values. For the v1 flow (`/api/research`), set `DEFAULT_MODEL=nebius-kimi-k2` in `.env`.
 
 ### Using Nebius AI Studio (OpenAI-compatible)
 

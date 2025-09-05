@@ -1,6 +1,6 @@
-# NVR Universal Deep Research - Frontend
+# NVR Universal Deep Research - Frontend (Nebius AI Studio)
 
-A Next.js frontend application for the NVR Universal Deep Research system that provides an interactive interface for intelligent research and reporting capabilities.
+A Next.js frontend for Universal Deep Research configured to run with Nebius AI Studio models (OpenAI‑compatible) by default.
 
 This software is provided exclusively for research and demonstration purposes. It is intended solely as a prototype to demonstrate research concepts and methodologies in artificial intelligence and automated research systems.
 
@@ -18,7 +18,7 @@ By using this software, you acknowledge that you have read and understood the co
 - Dry run mode for testing
 - Real-time report generation and viewing
 
-## Configuration
+## Configuration (Nebius)
 
 The frontend application is highly configurable through environment variables. Copy the example environment file and customize it for your deployment:
 
@@ -44,7 +44,7 @@ cp env.example .env.local
 - `NEXT_PUBLIC_FRONTEND_PORT`: The port for the frontend development server (default: `3000`)
 - `NEXT_PUBLIC_FRONTEND_HOST`: The host for the frontend development server (default: `localhost`)
 
-### Example Configuration
+### Example Configuration (Nebius v1)
 
 For a production deployment with a backend on a different server:
 
@@ -56,14 +56,14 @@ NEXT_PUBLIC_DRY_RUN=false
 NEXT_PUBLIC_ENABLE_V2_API=true
 ```
 
-For local development:
+For local development with Nebius v1:
 
 ```bash
 NEXT_PUBLIC_BACKEND_BASE_URL=http://localhost
 NEXT_PUBLIC_BACKEND_PORT=8000
-NEXT_PUBLIC_API_VERSION=v2
-NEXT_PUBLIC_DRY_RUN=true
-NEXT_PUBLIC_ENABLE_V2_API=true
+NEXT_PUBLIC_API_VERSION=v1
+NEXT_PUBLIC_DRY_RUN=false
+NEXT_PUBLIC_ENABLE_V2_API=false
 ```
 
 ## Getting Started

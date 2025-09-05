@@ -1,5 +1,7 @@
 # Universal Deep Research (UDR)
 
+This edition is configured to run on Nebius AI Studio models via their OpenAI‑compatible API. The default model is `moonshotai/Kimi-K2-Instruct`.
+
 A prototype research system that combines user-defined strategies, intelligent web search, content analysis, and automated report generation using large language models. This repository contains both the backend API service and frontend web interface.
 
 As mentioned above, this is a research demonstration prototype and should not be used for production purposes. The software contains experimental features and research-grade implementations.
@@ -39,7 +41,7 @@ See [backend/README.md](backend/README.md) for detailed setup instructions, incl
 - API key configuration
 - Server startup commands
 
-### 2. Frontend Setup
+### 2. Frontend Setup (Nebius)
 
 In a new terminal, navigate to the frontend directory:
 
@@ -78,6 +80,10 @@ cd ../frontend && npm run dev -- -p 3004
 
 3. **Access the application**:
    Open your browser and navigate to `http://localhost:3000` or similar as output by the terminal.
+
+Notes:
+- Nebius AI Studio is OpenAI‑compatible; provide your key as `NEBIUS_API_KEY` in `backend/.env`.
+- Search uses Tavily; place your key in `backend/tavily_api.txt` for live runs.
 
 ## Features
 
