@@ -21,15 +21,17 @@ import styles from './PromptBar.module.css';
 import PromptBarButton from './PromptBarButton';
 import ResearchTypeSelector from './ResearchTypeSelector';
 import { ApplicationState } from '@/types/ApplicationState';
+import config from '@/config';
 
 interface PromptBarProps {
+  modelReady: boolean;
   onResearch: (query: string, strategyId: string) => void;
   onEditStrategy: (strategyId: string) => void;
   state: ApplicationState;
   isAStrategyBeingEdited: boolean;
 }
 
-export default function PromptBar({ onResearch, onEditStrategy, state, isAStrategyBeingEdited: disableStrategySelector }: PromptBarProps) {
+export default function PromptBar({ modelReady, onResearch, onEditStrategy, state, isAStrategyBeingEdited: disableStrategySelector }: PromptBarProps) {
   const [query, setQuery] = useState('');
   const [researchStrategyId, setResearchStrategyId] = useState<string>('default');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -52,7 +54,7 @@ export default function PromptBar({ onResearch, onEditStrategy, state, isAStrate
   };
 
   const handleResearch = () => {
-    if (query.trim() && !isDisabled) {
+    if (query.trim() && !isDisabled && modelReady) {
       onResearch(query, researchStrategyId);
     }
   };
@@ -65,24 +67,32 @@ export default function PromptBar({ onResearch, onEditStrategy, state, isAStrate
           value={query}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          placeholder="Enter your research query..."
+          placeholder="Research a topic, compare companies, or investigate a trend. Ask for a report with sources."
+          aria-label="Research question"
           className={`${styles.promptTextarea} ${isDisabled ? styles.disabled : ''}`}
           disabled={isDisabled}
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         />
-        <PromptBarButton onClick={handleResearch} disabled={isDisabled || !query.trim()} />
+      </div>
+      <div className={styles.examples} aria-label="Example research prompts">
+        {[
+          ['AI agents', 'Research recent developments in AI research agents and write a concise report on the key trends with citations.'],
+          ['Nebius + Tavily', 'Research how Nebius Token Factory and Tavily can be used together to build web research agents. Write a brief report with source links.'],
+          ['Compare models', 'Research current open-source language models for enterprise AI agents. Write a comparison report covering capabilities and trade-offs with citations.'],
+        ].map(([label, prompt]) => <button key={label} type="button" disabled={isDisabled} onClick={() => setQuery(prompt)}>{label} <span aria-hidden="true">↗</span></button>)}
       </div>
       <div className={styles.promptBarFooter}>
-        <ResearchTypeSelector 
+        {config.runtime.enableV2Api && <ResearchTypeSelector
           onChange={setResearchStrategyId}
           defaultStrategyId={researchStrategyId}
           onEditStrategy={onEditStrategy}
           disabled={disableStrategySelector}
-        />
+        />}
         <div className={`${styles.shortcutHint} ${query.length > 0 ? styles.visible : ''}`}>
           <span>Shift + Enter</span>
         </div>
+        <PromptBarButton onClick={handleResearch} disabled={isDisabled || !query.trim() || !modelReady} />
       </div>
     </div>
   );
-} 
+}

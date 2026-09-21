@@ -1,6 +1,6 @@
 # Universal Deep Research (UDR)
 
-This edition is configured to run on Nebius AI Studio models via their OpenAI‑compatible API. The default model is `moonshotai/Kimi-K2-Instruct`.
+This edition supports Nebius Token Factory models via their OpenAI-compatible API. The configured Nebius default is `moonshotai/Kimi-K2.6`.
 
 A prototype research system that combines user-defined strategies, intelligent web search, content analysis, and automated report generation using large language models. This repository contains both the backend API service and frontend web interface.
 
@@ -24,6 +24,10 @@ As mentioned above, this is a research demonstration prototype and should not be
 ```
 
 ## Getting Started
+
+For the **Nebius + Tavily Deep research** demo, follow [Local setup](LOCAL_SETUP.md).
+It includes the environment settings, dependency installation, and `./start-demo.sh`
+launcher for the UI at http://localhost:3004, with model selection and Tavily search controls.
 
 To run the prototype, you need to start both the backend and frontend services:
 

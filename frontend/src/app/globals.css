@@ -17,26 +17,95 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #eff2ef;
+  --foreground: #122d3d;
+  --muted: #536671;
+  --line: #d6deda;
+  --lime: #d5fa39;
+  --surface: #ffffff;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif; }
+* { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; }
+button, select, summary { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid #315f9b; outline-offset: 3px; }
+.demo-shell { position: relative; min-height: 100vh; overflow: clip; isolation: isolate; }
+.nebius-ribbon { position: absolute; z-index: -1; top: -110px; right: -120px; width: 1000px; height: 900px; color: #b5d91b; opacity: .42; pointer-events: none; transform: rotate(-12deg); }
+.nebius-ribbon::before { content: ''; position: absolute; inset: 130px 20px 220px 200px; background: radial-gradient(ellipse, #e5fa99 0%, transparent 68%); }
+.nebius-ribbon svg { position: relative; width: 100%; height: 100%; stroke-width: 1; }
+.demo-header { max-width: 1280px; margin: auto; padding: 26px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
+.brand-lockup { display: flex; align-items: center; gap: 16px; }
+.provider-logo { display: block; flex-shrink: 0; object-fit: contain; }
+.nebius-logo { width: 128px; height: auto; }
+.tavily-logo { width: 152px; height: auto; border-radius: 8px; overflow: hidden; }
+.panel-heading .tavily-logo { width: 128px; }
+.panel-heading .eyebrow { margin-bottom: 12px; }
+.brand-cross { color: var(--muted); font-size: 22px; }
+.demo-tag, .eyebrow { font-size: 10px; letter-spacing: 1.6px; line-height: 1.5; font-weight: 700; }
+.demo-tag { color: var(--muted); }
+.demo-main { max-width: 1200px; padding: 36px 32px 32px; margin: auto; }
+.demo-intro { margin-bottom: 28px; }
+.demo-intro .eyebrow { margin-bottom: 12px; }
+.demo-intro h1 { font-size: clamp(30px, 3.5vw, 44px); line-height: 1.12; letter-spacing: -1.8px; font-weight: 500; margin: 0 0 12px; }
+.demo-intro > p:last-child { color: var(--muted); font-size: 15px; }
+.research-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 24px; align-items: start; }
+.research-workspace > [aria-label="Model settings"] { grid-column: 1; grid-row: 1; }
+.search-settings { grid-column: 2; grid-row: 1 / span 2; }
+.research-column { grid-column: 1; grid-row: 2; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.settings-card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 4px 18px #19334104; }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.panel-heading .eyebrow { color: var(--muted); margin-bottom: 4px; }
+.panel-heading h2 { font-size: 19px; font-weight: 600; letter-spacing: -.5px; }
+.count-badge { font-size: 11px; white-space: nowrap; border: 1px solid #d0dec1; background: #f2f8e7; border-radius: 24px; padding: 4px 8px; }
+.field-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+.field-label span { float: right; color: var(--muted); font-weight: 400; font-size: 11px; }
+.demo-input { width: 100%; min-width: 0; min-height: 42px; border: 1px solid var(--line); background: #fafbf9; color: var(--foreground); border-radius: 7px; padding: 10px 12px; font-size: 13px; line-height: 1.5; text-overflow: ellipsis; }
+select.demo-input { padding-right: 24px; }
+.demo-input:focus { outline: 2px solid #315f9b; outline-offset: 2px; }
+.demo-input:disabled { background: #eef1ee; color: #69757b; }
+.demo-input::placeholder { color: #718087; }
+.field-hint { font-size: 11px; line-height: 1.55; color: var(--muted); margin-top: 7px; }
+.panel-description { font-size: 12px; color: var(--muted); margin: 10px 0 24px; }
+.search-symbol { display: grid; place-items: center; font-size: 24px; height: 36px; width: 36px; background: #eaf0fc; color: #315f9b; border-radius: 50%; }
+.domain-field { border-top: 1px solid var(--line); padding-top: 20px; }
+.search-note { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; display: flex; gap: 8px; }
+.search-note span { font-size: 17px; }
+.question-card .panel-heading { margin-bottom: 18px; }
+.empty-research { display: flex; align-items: center; gap: 16px; padding: 8px 4px; }
+.empty-icon { flex-shrink: 0; width: 40px; height: 40px; border: 1px solid #c5cebf; border-radius: 50%; display: grid; place-items: center; font-size: 24px; }
+.empty-research h2 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.empty-research p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.research-error { padding: 16px 20px; background: #fff4f1; color: #a02e1b; border: 1px solid #efc1b9; border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.run-summary { padding: 16px 20px; border: 1px solid var(--line); background: #e9efd9; border-radius: 10px; font-size: 12px; overflow-wrap: anywhere; }
+.run-summary p { margin-top: 6px; }
+.report-panel { margin-top: 24px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.demo-footer { max-width: 1136px; margin: 0 auto; padding: 16px 0 28px; display: flex; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .research-workspace { grid-template-columns: minmax(0, 1fr); }
+  .research-workspace > [aria-label="Model settings"], .search-settings, .research-column { grid-column: auto; grid-row: auto; }
+  .demo-header { padding: 20px 24px; }
+  .demo-main { padding: 28px 24px; }
+  .demo-footer { margin: 0 24px; }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (max-width: 480px) {
+  .demo-header { padding: 18px 16px; }
+  .demo-tag { display: none; }
+  .brand-lockup { gap: 12px; }
+  .brand-lockup .nebius-logo { width: 104px; }
+  .brand-lockup .tavily-logo { width: 124px; }
+  .demo-main { padding: 28px 16px; }
+  .settings-card { padding: 20px; }
+  .demo-intro h1 { letter-spacing: -1px; }
+  .demo-footer { margin: 0 16px; flex-direction: column; gap: 6px; }
 }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

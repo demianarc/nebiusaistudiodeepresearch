@@ -24,13 +24,14 @@ This module provides the main research functionality including:
 
 import asyncio
 import random
-from typing import Any, AsyncGenerator, Dict, List
+from typing import Any, AsyncGenerator, Dict, List, Optional
 
 from openai import OpenAI
 from tavily import TavilyClient
 
 import items
 from clients import (
+    ModelConfig,
     create_lm_client,
     create_tavily_client,
     get_completion,
@@ -38,6 +39,7 @@ from clients import (
 )
 from config import get_config
 from sessions import generate_session_key
+from search_settings import SearchSettings
 
 # Get configuration
 config = get_config()
@@ -74,7 +76,8 @@ def make_event(
 
 
 async def do_research(
-    session_key: str, prompt: str
+    session_key: str, prompt: str, model_config: Optional[ModelConfig] = None,
+    search_settings: Optional[SearchSettings] = None,
 ) -> AsyncGenerator[Dict[str, Any], None]:
     """
     Performs research based on the provided query and yields events as they occur.
@@ -113,8 +116,17 @@ async def do_research(
     research_artifacts_path: str = build_research_artifacts_path(session_key)
     items.register_item(research_artifacts_path, {"type": "prompt", "prompt": prompt})
 
-    client = create_lm_client()
+    client = create_lm_client(model_config)
+    items.register_item(research_artifacts_path, {
+        'type': 'model_configuration', 'configuration': client.research_config,
+    })
     tavily_client = create_tavily_client()
+    if search_settings is not None:
+        items.register_item(research_artifacts_path, {
+            'type': 'search_configuration', 'configuration': search_settings.model_dump(),
+        })
+
+    yield make_event('model_selected', f"Using {client.research_config['completion_config']['model']}")
 
     yield make_event(
         "prompt_received",
@@ -195,7 +207,7 @@ async def do_research(
             )
 
             search_results: List[Dict[str, Any]] = perform_search(
-                tavily_client, search_phrase, research_artifacts_path
+                tavily_client, search_phrase, research_artifacts_path, search_settings
             )
             items.register_item(
                 research_artifacts_path,
@@ -283,7 +295,7 @@ async def do_research(
     )
 
 
-async def do_reporting(session_key: str) -> AsyncGenerator[Dict[str, Any], None]:
+async def do_reporting(session_key: str, model_config: Optional[ModelConfig] = None) -> AsyncGenerator[Dict[str, Any], None]:
     """
     Generates a report based on the research findings and yields events as they occur.
 
@@ -307,9 +319,9 @@ async def do_reporting(session_key: str) -> AsyncGenerator[Dict[str, Any], None]
         - report (str, optional): The report produced
     """
 
-    client = create_lm_client()
-
     research_artifacts_path: str = build_research_artifacts_path(session_key)
+    saved_model = items.find_item_by_type(research_artifacts_path, 'model_configuration')
+    client = create_lm_client(saved_model['configuration'] if saved_model else model_config)
     task_prompt: str = items.find_item_by_type(research_artifacts_path, "task_prompt")[
         "task_prompt"
     ]
@@ -443,15 +455,18 @@ def produce_search_phrases(client: OpenAI, prompt: str, topic: str) -> List[str]
 
 
 def perform_search(
-    client: TavilyClient, search_phrase: str, research_artifacts_path: str
+    client: TavilyClient, search_phrase: str, research_artifacts_path: str,
+    search_settings: Optional[SearchSettings] = None,
 ) -> List[Dict[str, Any]]:
+    options = search_settings.model_dump(exclude_none=True) if search_settings else {}
     search_response: Dict[str, Any] = client.search(
-        search_phrase, include_raw_content=True
+        search_phrase, include_raw_content=True, **options
     )
     items.register_item(
         research_artifacts_path,
         {
             "type": "search_response_raw",
+            "search_options": options,
             "search_phrase": search_phrase,
             "response": search_response,
         },

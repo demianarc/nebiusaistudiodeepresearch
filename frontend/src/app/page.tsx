@@ -18,12 +18,15 @@
 
 import { useState, useRef } from 'react';
 import PromptBar from '@/components/PromptBar';
+import BrandLogo from '@/components/BrandLogo';
 import ResearchProgressList, { ResearchEventType } from '@/components/ResearchProgressList';
 import ReportViewer from '@/components/ReportViewer';
 import ResearchStrategyEditor from '@/components/ResearchStrategyEditor';
 import { ApplicationState } from '@/types/ApplicationState';
 import { v4 as uuidv4 } from 'uuid';
 import config, { getApiEndpoint } from '@/config';
+import ModelControls, { ResearchSettings } from '@/components/ModelControls';
+import TavilyControls, { TavilySettings, defaultTavilySettings } from '@/components/TavilyControls';
 
 // Define interfaces for API data structures
 interface ApiEventData {
@@ -39,6 +42,10 @@ interface ApiEventData {
 }
 
 interface ApiRequestBody {
+  tavily?: TavilySettings;
+  model?: string;
+  temperature?: number | null;
+  max_tokens?: number;
   prompt?: string;
   session_key?: string;
   strategy_id?: string;
@@ -60,6 +67,10 @@ export default function Home() {
     events: []
   });
   const [reportContent, setReportContent] = useState<string>('');
+  const [settings, setSettings] = useState<ResearchSettings | null>(null);
+  const [runSettings, setRunSettings] = useState<ResearchSettings | null>(null);
+  const [tavily, setTavily] = useState<TavilySettings>(defaultTavilySettings);
+  const [runTavily, setRunTavily] = useState<TavilySettings | null>(null);
   const [editedStrategyId, setEditedStrategyId] = useState('');
   const [strategyContents, setStrategyContents] = useState<Record<string, string>>(initialStrategyContents);
 
@@ -81,6 +92,7 @@ export default function Home() {
   ) => {
     // Create new AbortController for this request
     abortControllerRef.current = new AbortController();
+    setState(initialStateUpdate);
 
     try {
       const response = await fetch(getApiEndpoint(), {
@@ -94,15 +106,16 @@ export default function Home() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to communicate with server');
+        const detail = errorData.detail;
+        const message = Array.isArray(detail)
+          ? detail.map((item: { loc: string[]; msg: string }) => `${item.loc.slice(1).join(' → ')}: ${item.msg}`).join('; ')
+          : typeof detail === 'string' ? detail : 'Failed to communicate with server';
+        throw new Error(message);
       }
 
       if (!response.body) {
         throw new Error('No response body received');
       }
-
-      // Apply initial state update
-      setState(initialStateUpdate);
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -202,9 +215,15 @@ export default function Home() {
 
   const handleStartResearch = async (query: string, strategyId: string) => {
     if (state.type === 'researching' || state.type === 'finalizing') return;
+    if (!settings) return;
+    setRunSettings({ ...settings });
+    setRunTavily({ ...tavily });
+    setReportContent('');
 
     await communicateWithAPI(
       {
+        ...settings,
+        tavily,
         prompt: query.trim(),
         strategy_id: strategyId,
         strategy_content: strategyContents[strategyId] || '',
@@ -395,8 +414,7 @@ export default function Home() {
   };
 
   const handleViewError = () => {
-    // TODO: Implement scroll to error functionality
-    console.log('Scrolling to error...');
+    document.getElementById('research-error')?.scrollIntoView({ block: 'center' });
   };
 
   const handleError = (error: string) => {
@@ -425,39 +443,36 @@ export default function Home() {
     console.log('Strategy reverted:', strategyContents[editedStrategyId]);
   };
 
+  const busy = state.type === 'researching' || state.type === 'finalizing';
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="row-start-2 flex flex-col items-center justify-center gap-8 w-full">
-        <div className="w-[min(90%,max(200pt,40%))] min-w-[30rem] flex flex-col items-center justify-center gap-8">
-          <h1 className="text-4xl font-bold">UDR — Nebius AI Studio powered</h1>
-          <PromptBar
-            onResearch={handleStartResearch}
-            onEditStrategy={handleStartEditingStrategy}
-            state={state}
-            isAStrategyBeingEdited={editedStrategyId !== ''}
-          />
-          {editedStrategyId !== '' && (
-            <ResearchStrategyEditor
-              editedStrategyInitialContent={strategyContents[editedStrategyId] || ''}
-              onAccept={handleStrategyAccept}
-              onRevert={handleStrategyRevert}
-              state={state}
-            />
-          )}
-          <ResearchProgressList
-            state={state}
-            onStop={handleStop}
-            onClear={handleClear}
-            onFinalize={handleStartFinalizing}
-            onViewError={handleViewError}
-          />
-        </div>
-        {state.type === 'done' && reportContent !== '' && (
-          <div className="w-[min(90%,70%)]">
-            <ReportViewer report={reportContent} isVisible={true} />
+    <div className="demo-shell">
+      <div className="nebius-ribbon" aria-hidden="true">
+        <svg viewBox="0 0 1000 700" fill="none"><g stroke="currentColor">{Array.from({ length: 26 }, (_, i) => <path key={i} d={`M ${-100 + i * 8} 700 C ${180 + i * 12} ${220 - i * 4}, ${520 + i * 5} ${820 - i * 16}, 1100 ${70 + i * 12}`} />)}</g></svg>
+      </div>
+      <header className="demo-header">
+        <div className="brand-lockup"><BrandLogo brand="nebius" /><span className="brand-cross" aria-hidden="true">×</span><BrandLogo brand="tavily" /></div>
+        <span className="demo-tag">DEEP RESEARCH DEMO</span>
+      </header>
+      <main className="demo-main">
+        <div className="demo-intro"><p className="eyebrow">OPEN MODELS. LIVE WEB. GROUNDED ANSWERS.</p><h1>Nebius + Tavily Deep research</h1><p>Nebius powers the reasoning. Tavily connects it to the web.</p></div>
+        <div className="research-workspace">
+          <ModelControls value={settings} onChange={setSettings} disabled={busy} />
+          <TavilyControls value={tavily} onChange={setTavily} disabled={busy} />
+          <div className="research-column">
+            <section className="settings-card question-card" aria-label="Research prompt">
+              <div className="panel-heading"><div><p className="eyebrow">03 / RESEARCH</p><h2>What would you like to explore?</h2></div></div>
+              <PromptBar modelReady={settings !== null} onResearch={handleStartResearch} onEditStrategy={handleStartEditingStrategy} state={state} isAStrategyBeingEdited={editedStrategyId !== ''} />
+            </section>
+            {editedStrategyId !== '' && <ResearchStrategyEditor editedStrategyInitialContent={strategyContents[editedStrategyId] || ''} onAccept={handleStrategyAccept} onRevert={handleStrategyRevert} state={state} />}
+            {state.type === 'error' && <div id="research-error" role="alert" className="research-error">{state.error}</div>}
+            {runSettings && state.type !== 'idle' && <div className="run-summary" aria-live="polite"><span className="eyebrow">THIS RUN</span><p>{runSettings.model} · {runSettings.max_tokens.toLocaleString()} output tokens</p>{runTavily && <p>Tavily · search_depth: {runTavily.search_depth} · max_results: {runTavily.max_results} · time_range: {runTavily.time_range ?? 'null'} · include_domains: {JSON.stringify(runTavily.include_domains)} · exclude_domains: {JSON.stringify(runTavily.exclude_domains)}</p>}</div>}
+            {state.type === 'idle' ? <div className="empty-research"><span className="empty-icon" aria-hidden="true">↗</span><div><h2>From a question to a cited report</h2><p>Follow the agent as it plans, searches, reads sources, and writes.</p></div></div> : <ResearchProgressList state={state} onStop={handleStop} onClear={handleClear} onFinalize={handleStartFinalizing} onViewError={handleViewError} />}
           </div>
-        )}
+        </div>
+        {state.type === 'done' && reportContent !== '' && <div className="report-panel"><ReportViewer report={reportContent} isVisible={true} /></div>}
       </main>
+      <footer className="demo-footer"><span>Built with Nebius Token Factory + Tavily</span><span>Choose a model. Shape the search. Explore.</span></footer>
     </div>
   );
 }

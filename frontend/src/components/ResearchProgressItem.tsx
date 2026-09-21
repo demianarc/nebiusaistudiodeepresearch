@@ -41,6 +41,7 @@ const iconMap = {
   'research_completed': CheckCircleIcon,
   'report_building': Cog8ToothIcon,
   'report_processing': LightBulbIcon,
+  'report_formatting': DocumentCheckIcon,
   'report_done': DocumentTextIcon,
   'generic': ChatBubbleLeftEllipsisIcon
 };
@@ -62,4 +63,4 @@ export default function ResearchProgressItem({ event }: ResearchProgressItemProp
       </div>
     </div>
   );
-} 
+}

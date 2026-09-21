@@ -50,25 +50,3 @@
   width: 1rem;
   color: rgb(107 114 128);
 }
-
-/* Dark mode styles */
-@media (prefers-color-scheme: dark) {
-  .footer {
-    border-top-color: rgb(55 65 81);
-    background-color: rgb(31 41 55);
-  }
-
-  .time {
-    color: rgb(243 244 246);
-  }
-
-  .searchCount,
-  .queryCount {
-    color: rgb(243 244 246);
-  }
-
-  .searchIcon,
-  .queryIcon {
-    color: rgb(156 163 175);
-  }
-}

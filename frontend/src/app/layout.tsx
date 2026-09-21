@@ -29,8 +29,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Deep Research",
-  description: "Frame-powered Universal Deep Research demo",
+  title: "Nebius + Tavily Deep research",
+  description: "Research the web with Nebius Token Factory and Tavily.",
 };
 
 export default function RootLayout({

@@ -55,26 +55,3 @@
   color: rgb(107 114 128);
   font-size: 0.75rem;
 }
-
-/* Dark mode styles */
-@media (prefers-color-scheme: dark) {
-  .item {
-    border-bottom-color: rgb(55 65 81);
-  }
-
-  .item:hover {
-    background-color: rgb(55 65 81);
-  }
-
-  .icon {
-    color: rgb(156 163 175);
-  }
-
-  .description {
-    color: rgb(243 244 246);
-  }
-
-  .timestamp {
-    color: rgb(156 163 175);
-  }
-}
