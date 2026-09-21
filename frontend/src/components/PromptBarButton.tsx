@@ -32,7 +32,7 @@ export default function PromptBarButton({ onClick, disabled = false }: PromptBar
       disabled={disabled}
       aria-label="Start research"
     >
-      <MagnifyingGlassIcon className={styles.icon} />
+      <MagnifyingGlassIcon className={styles.icon} /><span>Start research</span>
     </button>
   );
 } 

@@ -83,18 +83,3 @@
   background: rgb(156 163 175);
   border-radius: 4px;
 }
-
-/* Dark mode styles */
-@media (prefers-color-scheme: dark) {
-  .container {
-    background-color: rgb(31 41 55);
-  }
-
-  .list:hover::-webkit-scrollbar-track {
-    background: rgb(55 65 81);
-  }
-
-  .list:hover::-webkit-scrollbar-thumb {
-    background: rgb(107 114 128);
-  }
-}

@@ -21,6 +21,8 @@ This module provides client creation and management for:
 - Configuration-based client setup
 """
 
+import os
+from copy import deepcopy
 from typing import Any, Dict, List, Literal, TypedDict, Optional
 
 from openai import OpenAI
@@ -79,10 +81,10 @@ MODEL_CONFIGS: Dict[str, ModelConfig] = {
     # Nebius AI Studio (OpenAI-compatible) configuration
     # Model list: use the OpenAI-compatible model identifier as provided by Nebius
     "nebius-kimi-k2": {
-        "base_url": "https://api.studio.nebius.com/v1/",
+        "base_url": os.getenv("NEBIUS_BASE_URL", "https://api.tokenfactory.nebius.com/v1/"),
         "api_type": "nebius",
         "completion_config": {
-            "model": "moonshotai/Kimi-K2-Instruct",
+            "model": os.getenv("NEBIUS_MODEL", "moonshotai/Kimi-K2.6"),
             "temperature": 0.2,
             "top_p": 0.7,
             "max_tokens": 2048,
@@ -93,6 +95,37 @@ MODEL_CONFIGS: Dict[str, ModelConfig] = {
 
 # Default model to use (from configuration)
 DEFAULT_MODEL = config.model.default_model
+
+
+class ResearchClient(OpenAI):
+    """OpenAI-compatible client with generation settings scoped to one run."""
+
+    def __init__(self, model_config: ModelConfig, **kwargs):
+        super().__init__(**kwargs)
+        self.research_config = deepcopy(model_config)
+
+
+def list_nebius_models() -> List[Dict[str, Any]]:
+    """Read current catalog metadata without exposing the provider key."""
+    with OpenAI(base_url=MODEL_CONFIGS['nebius-kimi-k2']['base_url'],
+                api_key=get_api_key('nebius'), timeout=20, max_retries=1) as client:
+        catalog = client.models.list(extra_query={'verbose': 'true'})
+        return [model.model_dump() for model in catalog.data]
+
+
+def build_nebius_config(model: str, temperature: Optional[float], max_tokens: Optional[int],
+                        sampling_parameters: List[str]) -> ModelConfig:
+    selected = deepcopy(MODEL_CONFIGS['nebius-kimi-k2'])
+    generation = selected['completion_config']
+    generation['model'] = model
+    if temperature is not None:
+        generation['temperature'] = temperature
+    if max_tokens is not None:
+        generation['max_tokens'] = max_tokens
+    for parameter in ('temperature', 'top_p'):
+        if parameter not in sampling_parameters:
+            generation.pop(parameter, None)
+    return selected
 
 
 def get_api_key(api_type: ApiType) -> str:
@@ -126,11 +159,12 @@ def get_api_key(api_type: ApiType) -> str:
 
     # Prefer environment variables when available
     if api_type == "nebius":
-        import os
-
         env_key = os.getenv("NEBIUS_API_KEY") or os.getenv("OPENAI_API_KEY")
         if env_key:
             return env_key.strip()
+
+    if api_type == "tavily" and os.getenv("TAVILY_API_KEY"):
+        return os.environ["TAVILY_API_KEY"].strip()
 
     key_file = api_key_files.get(api_type)
     if not key_file:
@@ -169,7 +203,7 @@ def create_lm_client(model_config: Optional[ModelConfig] = None) -> OpenAI:
     model_config = model_config or MODEL_CONFIGS[DEFAULT_MODEL]
     api_key = get_api_key(model_config["api_type"])
 
-    return OpenAI(base_url=model_config["base_url"], api_key=api_key)
+    return ResearchClient(model_config, base_url=model_config["base_url"], api_key=api_key)
 
 
 def create_tavily_client() -> TavilyClient:
@@ -221,7 +255,9 @@ def get_completion(
         >>> print(response)
         "Hello! How can I help you today?"
     """
-    model_config = model_config or MODEL_CONFIGS[DEFAULT_MODEL]
+    model_config = model_config or (
+        client.research_config if isinstance(client, ResearchClient) else MODEL_CONFIGS[DEFAULT_MODEL]
+    )
 
     # Handle special model configurations
     if "retarded" in model_config and model_config["retarded"]:
@@ -241,7 +277,7 @@ def get_completion(
     if model_config["completion_config"]["stream"]:
         ret = ""
         for chunk in completion:
-            if chunk.choices[0].delta.content:
+            if chunk.choices and chunk.choices[0].delta.content:
                 ret += chunk.choices[0].delta.content
     else:
         ret = completion.choices[0].message.content

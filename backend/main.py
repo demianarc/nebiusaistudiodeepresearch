@@ -21,6 +21,7 @@ offering intelligent research and reporting capabilities through streaming APIs.
 
 import asyncio
 import json
+import logging
 import os
 import random
 from datetime import datetime
@@ -30,13 +31,15 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from uvicorn.config import LOGGING_CONFIG
 
 import items
 
 # Import configuration
 from config import get_config
+from clients import MODEL_CONFIGS, build_nebius_config, list_nebius_models
+from search_settings import SearchSettings
 from frame.clients import Client, HuggingFaceClient, OpenAIClient
 from frame.harness4 import FrameConfigV4, FrameV4
 from frame.trace import Trace
@@ -75,6 +78,10 @@ class Message(BaseModel):
 
 
 class ResearchRequest(BaseModel):
+    tavily: Optional[SearchSettings] = None
+    model: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    temperature: Optional[float] = Field(default=None, ge=0, le=2)
+    max_tokens: Optional[int] = Field(default=None, ge=256, le=32768)
     dry: bool = False
     session_key: Optional[str] = None
     start_from: str = "research"
@@ -82,6 +89,57 @@ class ResearchRequest(BaseModel):
     strategy_content: Optional[str] = None
     prompt: Optional[str] = None
     mock_directory: str = "mock_instances/stocks_24th_3_sections"
+
+
+class ModelOption(BaseModel):
+    id: str
+    name: str
+    context_length: Optional[int] = None
+    sampling_parameters: list[str] = []
+
+
+class ModelCatalog(BaseModel):
+    models: list[ModelOption]
+    default_model: str
+    default_temperature: float
+    default_max_tokens: int
+
+
+def available_chat_models() -> list[ModelOption]:
+    try:
+        records = list_nebius_models()
+        models = [ModelOption(
+            id=record['id'], name=record.get('name') or record['id'],
+            context_length=record.get('context_length'),
+            sampling_parameters=record.get('supported_sampling_parameters') or [],
+        ) for record in records
+            if record.get('architecture', {}).get('modality') in ('text->text', 'text+image->text')]
+        return sorted(models, key=lambda model: model.name.casefold())
+    except Exception as exc:
+        logging.getLogger(__name__).exception('Unable to load Nebius models')
+        raise HTTPException(status_code=503, detail='Could not load Nebius models. Check the backend key and connection, then retry.') from exc
+
+
+@app.get('/api/models', response_model=ModelCatalog)
+def get_models():
+    defaults = MODEL_CONFIGS['nebius-kimi-k2']['completion_config']
+    return ModelCatalog(models=available_chat_models(), default_model=defaults['model'],
+                        default_temperature=defaults['temperature'], default_max_tokens=defaults['max_tokens'])
+
+
+async def resolve_request_model(request: ResearchRequest):
+    if request.dry or request.start_from == 'reporting':
+        return None
+    if request.model is None and request.temperature is None and request.max_tokens is None:
+        return None  # Preserve existing callers and configured defaults.
+    model_id = request.model or MODEL_CONFIGS['nebius-kimi-k2']['completion_config']['model']
+    models = await asyncio.to_thread(available_chat_models)
+    selected = next((model for model in models if model.id == model_id), None)
+    if selected is None:
+        raise HTTPException(status_code=400, detail='Select an available Nebius chat model.')
+    if request.max_tokens and selected.context_length and request.max_tokens >= selected.context_length:
+        raise HTTPException(status_code=400, detail='Output token limit must be smaller than the model context window.')
+    return build_nebius_config(model_id, request.temperature, request.max_tokens, selected.sampling_parameters)
 
 
 @app.get("/")
@@ -167,17 +225,18 @@ async def start_research(request: ResearchRequest):
 
     # Use configured mock directory
     mock_dir = request.mock_directory or config.research.mock_directory
+    model_config = await resolve_request_model(request)
 
     # Choose implementation
     research_impl = (
         (lambda session_key, prompt: dry_research(session_key, prompt, mock_dir))
         if request.dry
-        else real_research
+        else lambda session_key, prompt: real_research(session_key, prompt, model_config, request.tavily)
     )
     reporting_impl = (
         (lambda session_key: dry_reporting(session_key, mock_dir))
         if request.dry
-        else real_reporting
+        else lambda session_key: real_reporting(session_key, model_config)
     )
 
     # Generate or use provided session key
@@ -260,6 +319,9 @@ async def stream_research_events(
             session_key,
         )
         raise
+    except Exception:
+        logging.getLogger(__name__).exception('Research failed for session %s', session_key)
+        yield make_message({'type': 'error', 'description': 'Research could not finish with this model. Try another model or a higher output token limit. See the backend log for details.'}, session_key)
 
 
 @app.post("/api/research2")
